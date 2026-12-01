@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode
 import com.fasterxml.jackson.module.kotlin.convertValue
 import com.networknt.schema.SchemaRegistry
 import com.networknt.schema.SpecificationVersion
+import org.yaml.snakeyaml.LoaderOptions
 import org.yaml.snakeyaml.Yaml
 import java.nio.file.Path
 import java.util.jar.Manifest
@@ -44,7 +45,11 @@ fun loadAndValidateConfig(path: Path, schema: Path): ObjectNode {
     .let { it ?: throw ConfigurationException("failed to load config schema $schema") }
     .use { SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_2020_12).getSchema(it) }
 
-  val json = JSON.convertValue<ObjectNode>(Yaml().load<Any>(path.readText().interpolateFrom(System.getenv())))
+  val yamlOptions = LoaderOptions().apply {
+    maxAliasesForCollections = 100
+  }
+
+  val json = JSON.convertValue<ObjectNode>(Yaml(yamlOptions).load<Any>(path.readText().interpolateFrom(System.getenv())))
     .apply { remove(listOf("definitions", $$"$schema")) }
 
   validator.validate(json) { ctx -> ctx.executionConfig { it.formatAssertionsEnabled(true) } }
