@@ -39,7 +39,7 @@ class DatasetMetadataUnmarshaler: StdDeserializer<DatasetMetadata>(DatasetMetada
       return null
 
     when (asObj[DatasetMetadata.VDIMetaVersion]?.asInt() ?: 1) {
-      1    -> v1To2(asObj, p)
+      1    -> v1To2(asObj)
       2    -> { /* current version */ }
       else -> throw JsonMappingException(p, "unrecognized vdi dataset metadata version value")
     }
@@ -90,7 +90,8 @@ class DatasetMetadataUnmarshaler: StdDeserializer<DatasetMetadata>(DatasetMetada
 
   // TODO: temporary implementation until we add more migrations or someone has
   //       free time to do cleanup.
-  private fun v1To2(json: ObjectNode, p: JsonParser) {
+  @Suppress("DEPRECATION")
+  private fun v1To2(json: ObjectNode) {
     // set the new version maker
     json.put(DatasetMetadata.VDIMetaVersion, 2)
 
@@ -102,10 +103,22 @@ class DatasetMetadataUnmarshaler: StdDeserializer<DatasetMetadata>(DatasetMetada
       array.add(json.get(DatasetMetadata.LegacyExperimentalOrganism))
       json.remove(DatasetMetadata.LegacyExperimentalOrganism)
     }
+
+    // Move "projects" to "installTargets"
+    if (DatasetMetadata.LegacyInstallTargets in json) {
+      json.set<ObjectNode>(DatasetMetadata.InstallTargets, json.get(DatasetMetadata.LegacyInstallTargets))
+      json.remove(DatasetMetadata.LegacyInstallTargets)
+    }
+
+    // move "studyCharacteristics" to "datasetCharacteristics"
+    if (DatasetMetadata.LegacyDatasetCharacteristics in json) {
+      json.set<ObjectNode>(DatasetMetadata.Characteristics, json.get(DatasetMetadata.LegacyDatasetCharacteristics))
+      json.remove(DatasetMetadata.LegacyDatasetCharacteristics)
+    }
   }
 
   private fun <T> T?.require(key: String): T =
-    this ?: throw JsonParseException("propert \"$key\" is required and must not be null")
+    this ?: throw JsonParseException("property \"$key\" is required and must not be null")
 
   context(ctx: DeserializationContext)
   private inline fun <reified T: Any> ObjectNode.require(key: String): T =

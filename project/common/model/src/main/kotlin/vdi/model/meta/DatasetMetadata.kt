@@ -274,7 +274,13 @@ data class DatasetMetadata(
     @Deprecated("legacy json key kept for metadata migrations")
     const val LegacyExperimentalOrganism = "experimentalOrganism"
 
-    private const val LegacyDatasetCharacteristics = "studyCharacteristics"
-    private const val LegacyInstallTargets = "projects"
+    @Deprecated("legacy json key kept for metadata migrations")
+    const val LegacyDatasetCharacteristics = "studyCharacteristics"
+
+    /**
+     * **Deprecated** This field was replaced by [InstallTargets] in VDI v1.7.0
+     */
+    @Deprecated("legacy json key kept for metadata migrations")
+    const val LegacyInstallTargets = "projects"
   }
 }
